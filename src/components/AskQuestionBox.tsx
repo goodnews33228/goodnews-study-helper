@@ -64,6 +64,11 @@ export function AskQuestionBox({
   error,
   textareaRef,
 }: AskQuestionBoxProps) {
+  const errorRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [error]);
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isLoading && question.trim()) {
@@ -181,6 +186,7 @@ export function AskQuestionBox({
 
             {error && (
               <div
+                ref={errorRef}
                 role="alert"
                 className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
               >

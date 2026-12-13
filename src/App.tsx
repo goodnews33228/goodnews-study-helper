@@ -53,6 +53,8 @@ export default function App() {
     customQuestion?: string,
     customSubject?: SubjectOption
   ) => {
+    if (isLoading) return;
+
     const q = (customQuestion ?? question).trim();
     const s = customSubject ?? subject;
 
@@ -65,7 +67,7 @@ export default function App() {
     setError(null);
     setIsLoading(true);
 
-    window.setTimeout(() => {
+    const scrollTimer = window.setTimeout(() => {
       answerStageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
 
@@ -112,6 +114,7 @@ export default function App() {
         err instanceof Error ? err.message : 'Something went wrong. Please try again.';
       setError(message);
     } finally {
+      window.clearTimeout(scrollTimer);
       setIsLoading(false);
     }
   };
