@@ -1,4 +1,5 @@
 import React from 'react';
+import { QuestionPhotoPicker } from './QuestionPhotoPicker';
 import {
   BookOpen,
   Calculator,
@@ -28,6 +29,10 @@ interface AskQuestionBoxProps {
   onLevelChange: (level: StudyLevel) => void;
   onSubmit: (customQuestion?: string, customSubject?: SubjectOption) => void;
   isLoading: boolean;
+  photo: string | null;
+  photoStatus: string;
+  onPickPhoto: (file: File) => void;
+  onRemovePhoto: () => void;
   error: string | null;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }
@@ -61,6 +66,10 @@ export function AskQuestionBox({
   onLevelChange,
   onSubmit,
   isLoading,
+  photo,
+  photoStatus,
+  onPickPhoto,
+  onRemovePhoto,
   error,
   textareaRef,
 }: AskQuestionBoxProps) {
@@ -184,6 +193,14 @@ export function AskQuestionBox({
               />
             </div>
 
+            <QuestionPhotoPicker
+              photo={photo}
+              isBusy={isLoading}
+              status={photoStatus}
+              onPick={onPickPhoto}
+              onRemove={onRemovePhoto}
+            />
+
             {error && (
               <div
                 ref={errorRef}
@@ -237,7 +254,7 @@ export function AskQuestionBox({
         </form>
 
         {/* Quick Sample Questions */}
-        <div id="sample-topics" className="mt-8">
+        <div id="sample-topics" className={photo ? 'hidden' : 'mt-8'}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-700">
               Try a sample school question
