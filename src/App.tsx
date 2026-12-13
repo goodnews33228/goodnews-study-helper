@@ -80,7 +80,13 @@ export default function App() {
         }),
       });
 
-      const data = (await response.json()) as ApiStudyPayload;
+      const data: ApiStudyPayload | null = response.headers.get('content-type')?.includes('application/json')
+        ? await response.json().catch(() => null)
+        : null;
+
+      if (!data) {
+        throw new Error('The study helper returned an unexpected response. Please try again.');
+      }
 
       if (!response.ok) {
         throw new Error(data.error || 'Could not get an answer right now.');
