@@ -1,0 +1,6 @@
+{
+  "name": "Goodnews Study Helper",
+  "description": "A colorful, friendly study helper for students to ask any school question in Maths, English, Science, and more and get simple answers and clear explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
