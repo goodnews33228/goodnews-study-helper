@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleAsk } from './netlify/functions/ask.mts';
+import { MAX_QUESTION_REQUEST_BYTES } from './shared/studyPhoto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,7 +36,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.all('/api/ask', express.text({ limit: '1mb', type: 'application/json' }), serveAsk, handleBodyError);
+  app.all('/api/ask', express.text({ limit: MAX_QUESTION_REQUEST_BYTES, type: 'application/json' }), serveAsk, handleBodyError);
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');

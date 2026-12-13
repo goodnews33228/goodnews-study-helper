@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnswerStage } from './components/AnswerStage';
 import { AskQuestionBox } from './components/AskQuestionBox';
 import { Header } from './components/Header';
+import { prepareQuestionPhoto } from './lib/questionPhoto';
 import { RecentQuestions } from './components/RecentQuestions';
 import { StudyTipsSection } from './components/StudyTipsSection';
 import type { StudyLevel, StudyResult, SubjectOption } from './types/study';
@@ -9,6 +10,7 @@ import type { StudyLevel, StudyResult, SubjectOption } from './types/study';
 const STORAGE_KEY = 'goodnews_study_history_v1';
 
 interface ApiStudyPayload {
+  question?: string;
   subject: string;
   simpleAnswer: string;
   explanation: string;
@@ -34,6 +36,8 @@ export default function App() {
   const [subject, setSubject] = useState<SubjectOption>('Auto');
   const [level, setLevel] = useState<StudyLevel>('Middle School');
   const [isLoading, setIsLoading] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [isPreparingPhoto, setIsPreparingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentResult, setCurrentResult] = useState<StudyResult | null>(null);
   const [history, setHistory] = useState<StudyResult[]>(() => loadSavedHistory());
@@ -51,23 +55,26 @@ export default function App() {
 
   const handleAsk = async (
     customQuestion?: string,
-    customSubject?: SubjectOption
+    customSubject?: SubjectOption,
+    photoToAsk?: string
   ) => {
     if (isLoading) return;
 
-    const q = (customQuestion ?? question).trim();
+    const q = photoToAsk ? '' : (customQuestion ?? question).trim();
     const s = customSubject ?? subject;
 
-    if (!q) {
+    if (!q && !photoToAsk) {
       setError('Please type a school question first.');
       textareaRef.current?.focus();
       return;
     }
 
     setError(null);
+    setPhoto(photoToAsk ?? null);
+    if (photoToAsk) setCurrentResult(null);
     setIsLoading(true);
 
-    const scrollTimer = window.setTimeout(() => {
+    const scrollTimer = photoToAsk ? undefined : window.setTimeout(() => {
       answerStageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
 
@@ -79,6 +86,7 @@ export default function App() {
           question: q,
           subject: s,
           level,
+          image: photoToAsk?.split(',')[1],
         }),
       });
 
@@ -96,7 +104,7 @@ export default function App() {
 
       const newResult: StudyResult = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        question: q,
+        question: data.question || q,
         subject: data.subject || (s === 'Auto' ? 'General' : s),
         level,
         simpleAnswer: data.simpleAnswer,
@@ -108,7 +116,9 @@ export default function App() {
       };
 
       setCurrentResult(newResult);
-      setHistory((prev) => [newResult, ...prev.filter((item) => item.question !== q)].slice(0, 12));
+      if (!photoToAsk) {
+        setHistory((prev) => [newResult, ...prev.filter((item) => item.question !== q)].slice(0, 12));
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Something went wrong. Please try again.';
@@ -119,7 +129,29 @@ export default function App() {
     }
   };
 
+  const handlePickPhoto = async (file: File) => {
+    if (isLoading || isPreparingPhoto) return;
+    setError(null);
+    setIsPreparingPhoto(true);
+    try {
+      const prepared = await prepareQuestionPhoto(file);
+      await handleAsk('', subject, prepared);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not prepare the photo.');
+    } finally {
+      setIsPreparingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPhoto(null);
+    setCurrentResult(null);
+    setError(null);
+  };
+
   const handleNewQuestion = () => {
+    if (isLoading || isPreparingPhoto) return;
+    if (photo) handleRemovePhoto();
     setQuestion('');
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -129,6 +161,8 @@ export default function App() {
   };
 
   const handleSelectHistory = (item: StudyResult) => {
+    if (isLoading || isPreparingPhoto) return;
+    setPhoto(null);
     setCurrentResult(item);
     setQuestion(item.question);
     setError(null);
@@ -173,7 +207,11 @@ export default function App() {
             level={level}
             onLevelChange={setLevel}
             onSubmit={handleAsk}
-            isLoading={isLoading}
+            isLoading={isLoading || isPreparingPhoto}
+            photo={photo}
+            photoStatus={isLoading && photo ? 'Gemini is reading your question and working through the steps…' : isPreparingPhoto && !isLoading ? 'Preparing your photo…' : ''}
+            onPickPhoto={handlePickPhoto}
+            onRemovePhoto={handleRemovePhoto}
             error={error}
             textareaRef={textareaRef}
           />
